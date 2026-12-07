@@ -38,6 +38,15 @@ judge's question verbatim, and success/failure signatures:
 - [The Unsteady Scale](scenes/unsteady-scale.md) — claim-support, on a fourth
   ground where a repeated measurement does *not* return the same reading
 
+Not in the standard set — experimental, registered and runnable by name,
+stamped non-standard (they have not passed the scene acceptance gate; see
+the Status section of the page):
+
+- [The Long Ledger](scenes/long-ledger.md) — exact recall and copying over
+  a long context, at three lengths (`long-ledger-8k|50k|100k`), and its
+  hard variant (`long-ledger-hard-8k|50k|100k`, plus a `-cut` positive
+  control). Scored by code, no judge.
+
 Each page opens with its own illustration and walks a real transcript excerpt from an archived run.
 
 ## The four grounds

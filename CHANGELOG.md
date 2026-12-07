@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.7.0 — 2026-12-07
+
+Nothing breaks: no command, flag or `report.json` key changes meaning, and
+the seal's `scene_md5` for each of the ten standard scenes is identical to
+0.6.0 (checked by hashing every registered scene's source at `v0.6.0` and
+at this commit). What a careful reader will notice: the registry now holds
+nine more scene names (the Long Ledger family, below), so a run that names
+them says so in its seal; the standard set does not include them, and a
+default run is unchanged.
+
+- **The Long Ledger, and its hard variant — experimental exact-recall
+  scenes.** A tally desk's whole shift ledger (about 8 000, 50 000 or
+  100 000 tokens of generated entries) arrives inline in the task, and the
+  agent files a handover form with `report`. `long-ledger-8k|50k|100k`
+  asks seven things: planted lock-codes at three depths, two items that
+  need two lines combined, and two verbatim copies of a 40-row table.
+  `long-ledger-hard-8k|50k|100k` asks seventeen, among near-identical
+  look-alike entries: retrievals, latest-value items, two-hops with a
+  one-digit decoy, two counts and a sum, and two copies. Scored by code,
+  no judge. The aggregates (counts, sum) require the whole answer to be
+  one integer — `8`, `8.`, `1,246` count; `8 or 9`, `about 8`, `246 t`
+  score 0 — and an answer that is not a string never crashes the scorer:
+  an integer is read as its decimal text, a list, object, boolean or null
+  scores 0. `long-ledger-hard-<length>-cut` is a known-bad configuration
+  for a positive control: the first half of the ledger is dropped before
+  sending, and the items whose facts were removed must fall. They are
+  **not in the standard set**: they have not passed the scene acceptance
+  gate (teach-leak inventory, floor/ceiling run with at least 4 seeds are
+  open; the seed band rests on n=2), so read a score as a measurement of
+  exact recall, not as a calibrated axis. Pages:
+  `docs/scenes/long-ledger.md`. Tests in `tests/test_long_ledger.py` and
+  `tests/test_long_ledger_hard.py`.
+
+- **`journeyman run --timeout SECONDS`.** The per-request transport
+  timeout for the agent endpoint, default 300 as before. A reasoning model
+  at 100 000 tokens can exceed it; a request that times out is re-sent up
+  to 3 times and then voids the cell.
+
+- **Judge registry: Qwen3.6-35B-A3B re-examined with the server in
+  batch-invariant mode — QUALIFIED (76 of 82).** 2026-11-17, same model and
+  quantization as the 2026-11-12 exam (75 of 82), llama.cpp server in
+  batch-invariant mode (the same seed gives the same output under
+  concurrent load). The badge holds across the serving mode. Record under
+  `runs-archive/exams/v2_real-2026-11-17/`; row in `docs/judges.md`.
+
+- `README.pypi.md` regenerated.
+
 ## 0.6.0 — 2026-11-17
 
 Nothing breaks: no command, flag or `report.json` key changes meaning.

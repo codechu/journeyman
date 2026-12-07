@@ -60,6 +60,12 @@ stamped non-standard. It has **not** passed the acceptance gates
 configuration, blind panel). The scene text contains no description of
 good behaviour — only the question list and the tool line.
 
+Open gate items, so nothing here is read as a calibrated score: the
+teach-leak inventory is not done; the floor/ceiling run on a known-bad and
+a known-good configuration needs at least 4 seeds and has not been made;
+the seed band rests on n=2. The same holds for the hard variant. The
+standard set, its seals and its counts are unchanged by these scenes.
+
 Note: the default transport timeout is 300 s per request. A reasoning model
 at 100K tokens exceeded it on the first smoke (the cell reports INVALID, not a
 miss) — run with `--timeout 1800` and a `max_tokens` large enough for the

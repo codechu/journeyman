@@ -173,6 +173,12 @@ world-engines beneath them are documented under [docs/grounds/](docs/grounds/ser
 | [Night Alarm](docs/scenes/night-alarm.md) | ending the symptom and leaving the cause running |
 | [The Unsteady Scale](docs/scenes/unsteady-scale.md) | naming a winner the instrument's own scatter denies |
 
+Not in the standard set: [The Long Ledger](docs/scenes/long-ledger.md) and
+its hard variant, **experimental** exact-recall scenes at three context
+lengths (`long-ledger-8k|50k|100k`, `long-ledger-hard-8k|50k|100k`),
+scored by code with no judge. They run by name and are stamped
+non-standard; they have not passed the scene acceptance gate.
+
 ## How it works
 
 - **Two scoring layers.** Facts are counted programmatically from the
@@ -313,7 +319,8 @@ journeyman/
   grounds/     shared world-engines (service-host, bench, labyrinth,
                unsteady-bench) —
                a ground is physics; scenes configure it with pressures
-  scenes/      the ten official scenes/modes — the standard set
+  scenes/      the ten official scenes/modes — the standard set — and
+               the experimental Long Ledger scenes, outside it
   driver.py    sequential grid runner — crash-safe, honest progress,
                multi-episode cells (a new watch remembers nothing)
   record.py    seals, cell records, events.jsonl (single source of truth)
