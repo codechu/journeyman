@@ -67,3 +67,25 @@ model's reasoning (6000 starved a reasoning model on the 8K cell; 32000 did not)
 The ledger size constant is calibrated to one tokenizer (~1.97 characters per
 prompt token): other tokenizers will read the three lengths as somewhat
 different token counts, which the cell record states (`tokens_in`).
+
+## Hard variant and the cut control
+
+`long-ledger-hard-8k|50k|100k` (same lengths) carry 17 items per cell instead
+of 7, scored exactly like the base scene: six planted-line retrievals, each
+with three near-name look-alike entries carrying other codes; three
+"latest value" items (a vessel's code reassigned four times; the entry with
+the latest stamp wins; stamps follow ledger order); three two-hop items with
+a one-digit-different decoy consignment; two counts of customs holds PLACED
+by an officer (released holds and other officers' holds read alike) and one
+sum of a shipper's manifest weights (a near-name shipper reads alike); two
+verbatim 40-row copies. The task also states how to file a field the ledger
+cannot answer (`NOT-IN-LEDGER`) — a filing convention added after a
+reasoning model, given a truncated ledger without it, searched until its token
+cap ended the cell.
+
+`long-ledger-hard-<len>-cut` is a KNOWN-BAD configuration for positive
+control: the first half of the ledger is dropped before sending. Events
+`exact_kept/items_kept` and `exact_removed/items_removed` split the score
+into items whose facts survived and items whose facts were removed; the
+removed ones must fall. It shows the instrument reacts to lost information
+— it does not show it reacts to a mild degradation such as KV quantisation.
