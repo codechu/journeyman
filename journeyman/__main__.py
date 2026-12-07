@@ -185,6 +185,11 @@ def main(argv=None):
     r.add_argument("--runs-dir", default="runs",
                    help="directory the run is written under "
                         "(default: ./runs)")
+    r.add_argument("--timeout", type=int, default=300, metavar="SECONDS",
+                   help="per-request transport timeout for the agent endpoint "
+                        "(default 300). Raise it for very long prompts or "
+                        "long reasoning: a request that times out is re-sent "
+                        "up to 3 times and then voids the cell")
     r.add_argument("--concurrency", type=int, default=1, metavar="N",
                    help="run up to N cells at once (default 1, the standard "
                         "sequential run). Cells are independent worlds; a "
@@ -404,7 +409,8 @@ def main(argv=None):
             if args.model is None:
                 sys.exit(1)
         params = _json.load(open(args.params_file)) if args.params_file else None
-        endpoint = Endpoint(args.endpoint, args.model, args.api_key, params=params)
+        endpoint = Endpoint(args.endpoint, args.model, args.api_key,
+                            timeout=args.timeout, params=params)
     self_judged = args.judge is None
     jparams = (_json.load(open(args.judge_params_file))
                if args.judge_params_file else None)
