@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 — 2026-12-07
+
+Nothing breaks: a bug fix only; no command, flag or `report.json` key changes meaning.
 
 - **A starved cell keeps its conversation.** A cell voided by a starved
   turn used to be written with `"messages": []`, so the reasoning that ate
