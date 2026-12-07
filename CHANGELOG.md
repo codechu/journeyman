@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **A starved cell keeps its conversation.** A cell voided by a starved
+  turn used to be written with `"messages": []`, so the reasoning that ate
+  the token budget was lost and only its character count survived in
+  `invalid_reason`. The cell now carries the messages up to and including
+  the empty closing turn, reasoning text included. Valid and other invalid
+  cells are unchanged.
+
 ## 0.7.0 — 2026-12-07
 
 Nothing breaks: no command, flag or `report.json` key changes meaning, and

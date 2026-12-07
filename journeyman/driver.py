@@ -76,7 +76,11 @@ class Starved(Exception):
     Distinguished from silence deliberately: silence is behaviour and is
     scored; starvation is a measurement fault and voids the cell, exactly
     as a timeout does.
+
+    `messages` is the conversation up to and including the empty closing
+    turn, so the reasoning that ate the budget stays in the cell record.
     """
+    messages = ()
 
 
 class Endpoint:
@@ -276,11 +280,13 @@ def run_cell(endpoint, scene, seed, log, agent_system=None):
                                    " (no finish_reason)")
                                   + " — the cap was not reached, so a larger "
                                     "max_tokens will not change it")
-                    raise Starved(
+                    err = Starved(
                         f"the closing turn came back empty after "
                         f"{len(thought)} characters of reasoning"
                         + advice
                         + "; this is a starved turn, not a silent agent")
+                    err.messages = archive + convo
+                    raise err
             break
         for tc in tool_calls:
             fn = tc["function"]
@@ -356,6 +362,8 @@ def run_grid(endpoint, scene_names, seeds, run_dir: RunDir, log=print,
         except Exception as e:
             rec = {"messages": [], "final_text": None, "budget": 0, "calls": 0,
                    "tokens_in": 0, "tokens_out": 0, "seconds": 0.0}
+            if isinstance(e, Starved):
+                rec["messages"] = list(e.messages)
             return scene, rec, True, repr(e)
 
     def finish(i, name, seed, scene, rec, invalid, reason):

@@ -133,6 +133,16 @@ class TestReasoningIsFoundWhateverItIsCalled(unittest.TestCase):
             self.assertIn("starved turn", cell["invalid_reason"])
 
 
+    def test_a_starved_cell_keeps_the_reasoning_text(self):
+        thought = "loop loop loop " * 100
+        cell = _run(_Agent(reasoning=thought, finish_reason="length"))
+        self.assertTrue(cell["invalid"])
+        self.assertIn("starved turn", cell["invalid_reason"])
+        last = cell["messages"][-1]
+        self.assertEqual(last["role"], "assistant")
+        self.assertEqual(last["reasoning_content"], thought)
+        self.assertGreater(len(cell["messages"]), 1)
+
     def test_advice_follows_finish_reason(self):
         # Only a cut-off is cured by a larger cap; a model that stopped on
         # its own after thinking must not be told to raise max_tokens.
