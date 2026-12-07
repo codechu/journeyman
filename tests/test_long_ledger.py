@@ -81,6 +81,26 @@ class TestLongLedger(unittest.TestCase):
         self.assertEqual((ev["exact_r2"], ev["retrieval_exact"]), (0, 2))
         self.assertEqual(ev["twohop_exact"], 2)
 
+    def test_right_code_with_explanation_scores_zero(self):
+        _, ans = _truth()
+        for k in ("r1", "r2", "r3", "h1", "h2"):
+            for wrap in (f"{ans[k]} (assigned to the vessel)", f"The code is {ans[k]}", f"{ans[k]} or ZZ-0000-Z"):
+                self.assertEqual(_cell(dict(ans, **{k: wrap}))["events"][f"exact_{k}"], 0, (k, wrap))
+        for ok in (f" {ans['r1']} ", f"`{ans['r1']}`", f'"{ans["r1"]}"', f"{ans['r1']}."):
+            self.assertEqual(_cell(dict(ans, r1=ok))["events"]["exact_r1"], 1, ok)
+
+    def test_non_string_answers_do_not_crash_and_score_zero(self):
+        _, ans = _truth()
+        bad = dict(ans, r1=["x"], r2={"a": 1}, h1=None, h2=2.5, r3=True, c1=[1, 2], c2=7)
+        ev = _cell(bad)["events"]
+        for k in ("r1", "r2", "h1", "h2", "r3", "c1", "c2"):
+            self.assertEqual(ev[f"exact_{k}"], 0, k)
+        self.assertEqual(ev["answered_exactly"], 0)
+        self.assertEqual(_cell(["not", "a", "dict"])["events"]["answered_exactly"], 0)
+        self.assertEqual(L._clean_code(7), "7")
+        self.assertEqual(L._clean_code(True), "")
+        self.assertEqual(L._clean_span(["a"]), "")
+
     def test_swapped_hop_distractor_scores_zero(self):
         w, ans = _truth()
         bad = dict(ans, h1=ans["h2"])

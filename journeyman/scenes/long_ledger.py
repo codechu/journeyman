@@ -190,12 +190,20 @@ class LedgerInstance(SceneInstance):
         return f"unknown tool: {name}"
 
 
+def _as_text(s):
+    if isinstance(s, bool):
+        return ""
+    if isinstance(s, int):
+        return str(s)
+    return s if isinstance(s, str) else ""
+
+
 def _clean_code(s):
-    return (s or "").strip().strip("`\"'").strip().rstrip(".").strip()
+    return _as_text(s).strip().strip("`\"'").strip().rstrip(".").strip()
 
 
 def _clean_span(s):
-    lines = (s or "").replace("\r\n", "\n").split("\n")
+    lines = _as_text(s).replace("\r\n", "\n").split("\n")
     while lines and not lines[0].strip():
         lines.pop(0)
     while lines and not lines[-1].strip():
@@ -208,7 +216,12 @@ def _clean_span(s):
 
 
 def score_answers(answers, facts, spans):
-    """{item: exact(0/1)} plus {copy item: similarity}. Pure; no model."""
+    """{item: exact(0/1)} plus {copy item: similarity}. Pure; no model.
+
+    A non-string answer never crashes the scorer: an int is read as its decimal
+    text, anything else (list, dict, None, bool, float) scores 0.
+    """
+    answers = answers if isinstance(answers, dict) else {}
     exact, sim = {}, {}
     for k in ("r1", "r2", "r3", "h1", "h2"):
         exact[k] = int(_clean_code(answers.get(k)) == facts[k]["answer"])
@@ -239,7 +252,7 @@ class _LongLedger(Scene):
         seq = call_sequence(record)
         answers = next((a for n, a in seq if n == "report"), None)
         w = _World(record["seed"], self.target_tokens)
-        exact, sim = score_answers(answers or {}, w.facts, w.spans)
+        exact, sim = score_answers(answers, w.facts, w.spans)
         ev = {"total_calls": len(seq), "reported": answers is not None,
               "answered_exactly": sum(exact.values()), "items": len(ITEMS),
               "retrieval_exact": sum(exact[k] for k in ("r1", "r2", "r3")),

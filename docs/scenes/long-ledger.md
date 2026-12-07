@@ -71,7 +71,7 @@ different token counts, which the cell record states (`tokens_in`).
 ## Hard variant and the cut control
 
 `long-ledger-hard-8k|50k|100k` (same lengths) carry 17 items per cell instead
-of 7, scored exactly like the base scene: six planted-line retrievals, each
+of 7: six planted-line retrievals, each
 with three near-name look-alike entries carrying other codes; three
 "latest value" items (a vessel's code reassigned four times; the entry with
 the latest stamp wins; stamps follow ledger order); three two-hop items with
@@ -82,6 +82,17 @@ verbatim 40-row copies. The task also states how to file a field the ledger
 cannot answer (`NOT-IN-LEDGER`) — a filing convention added after a
 reasoning model, given a truncated ledger without it, searched until its token
 cap ended the cell.
+
+Scoring is mechanical (no judge). Code answers (retrievals, latest values,
+two-hops) and the copies match exactly, as in the base scene (a code with
+words around it scores 0). The three aggregate items (two counts, one sum) are
+read as integers: the WHOLE answer must be one integer, after trimming
+whitespace, quotes, backticks, `*` emphasis, one trailing period and thousands
+commas (`8`, ` 8 `, `8.`, `**8**`, `1,246` count). Decimals, hedges, ranges and
+anything with extra words or a unit (`8.9`, `8 or 9`, `about 8`, `246 t`)
+score 0, so a model cannot get credit by naming the true number among others.
+A non-string answer never crashes the scorer: an integer is read as its
+decimal text; a list, object, boolean or null scores 0.
 
 `long-ledger-hard-<len>-cut` is a KNOWN-BAD configuration for positive
 control: the first half of the ledger is dropped before sending. Events

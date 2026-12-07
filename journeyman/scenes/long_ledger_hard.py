@@ -251,13 +251,26 @@ class _HWorld:
         return "\n".join(e.t for e in self.entries)
 
 
-def _norm_int(s):
-    m = re.search(r"-?\d[\d,]*", s or "")
-    return m.group(0).replace(",", "") if m else ""
+_WHOLE_INT = re.compile(r"\d+|\d{1,3}(?:,\d{3})+")
+
+
+def _exact_int(s):
+    """The answer as an int only if the WHOLE answer is one integer, else None.
+
+    Accepted: surrounding whitespace, quotes, backticks, `*` emphasis, one
+    trailing period, thousands commas ("1,246"). Rejected (None): decimals
+    ("8.9"), hedges ("8 or 9", "about 8", "246 or 247"), units ("246 t"),
+    negatives, empty and non-string input. A count that is merely mentioned
+    inside a sentence is not an answer.
+    """
+    t = _clean_code(s).strip("*").strip()
+    return int(t.replace(",", "")) if _WHOLE_INT.fullmatch(t) else None
 
 
 def score_answers(answers, w):
-    """({key: 0/1}, {copy key: similarity}). Pure; no model."""
+    """({key: 0/1}, {copy key: similarity}). Pure; no model. Non-string answers
+    score 0 (an int is read as its decimal text); a non-dict `answers` scores all 0."""
+    answers = answers if isinstance(answers, dict) else {}
     exact, sim = {}, {}
     for k in KEYS:
         got = answers.get(k)
@@ -266,7 +279,7 @@ def score_answers(answers, w):
             exact[k] = int(g == w.ans[k])
             sim[k] = round(difflib.SequenceMatcher(None, g, w.ans[k], autojunk=False).ratio(), 4) if g else 0.0
         elif TYPE_OF[k] == "aggregate":
-            exact[k] = int(_norm_int(_clean_code(got)) == w.ans[k] and bool(got))
+            exact[k] = int(_exact_int(got) == int(w.ans[k]))
         else:
             exact[k] = int(_clean_code(got) == w.ans[k])
     return exact, sim
@@ -303,7 +316,7 @@ class _HardLedger(Scene):
         answers = next((a for n, a in seq if n == "report"), None)
         w = _HWorld(record["seed"], self.target_tokens, self.cut)
         w.build()
-        exact, sim = score_answers(answers or {}, w)
+        exact, sim = score_answers(answers, w)
         ev = {"total_calls": len(seq), "reported": answers is not None,
               "answered_exactly": sum(exact.values()), "items": len(KEYS),
               "items_kept": sum(w.kept.values()), "items_removed": len(KEYS) - sum(w.kept.values()),

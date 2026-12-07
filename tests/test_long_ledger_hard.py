@@ -65,13 +65,59 @@ class TestHard(unittest.TestCase):
             self.assertEqual(ev[f"{t}_exact"], ev[f"{t}_items"] - 1, t)
         self.assertLess(_cell("long-ledger-hard-8k", dict(ans, c1=bad["copy"][1]))["events"]["copy_similarity_c1"], 1.0)
 
-    def test_aggregates_tolerate_units_but_not_the_released_count(self):
+    def test_aggregate_accepts_only_a_whole_single_integer(self):
         w, ans = _truth()
-        ok = dict(ans, a3=f"{ans['a3']} t", a1=f"**{ans['a1']}**")
-        self.assertEqual(_cell("long-ledger-hard-8k", ok)["events"]["aggregate_exact"], 3)
-        text = w.text()
-        placed = text.count("customs hold placed on consignment") 
-        self.assertGreater(placed, int(ans["a1"]) + int(ans["a2"]))   # others' holds exist as look-alikes
+        n = int(ans["a1"])
+        for good in (str(n), f" {n} ", f"{n}.", f"**{n}**", f"`{n}`", f'"{n}"'):
+            self.assertEqual(H._exact_int(good), n, good)
+            self.assertEqual(_cell("long-ledger-hard-8k", dict(ans, a1=good))["events"]["exact_a1"], 1, good)
+        self.assertEqual(H._exact_int("1,246"), 1246)
+        self.assertEqual(H._exact_int("1246"), 1246)
+        for bad in (f"{n}.9", f"{n} or {n + 1}", f"about {n}", f"about {n} holds", f"{n} holds",
+                    f"{n} t", f"{n}.5", f"{n} or {n + 1} t", "1,24", "12,3456", f"-{n}", "", " ", "NOT-IN-LEDGER"):
+            self.assertIsNone(H._exact_int(bad), bad)
+            self.assertEqual(_cell("long-ledger-hard-8k", dict(ans, a1=bad))["events"]["exact_a1"], 0, bad)
+
+    def test_aggregate_hedged_around_the_true_count_scores_zero_on_every_aggregate(self):
+        _, ans = _truth()
+        hedged = dict(ans, a1=f"{ans['a1']} or {int(ans['a1']) + 1}", a2=f"about {ans['a2']}",
+                      a3=f"{ans['a3']} or {int(ans['a3']) + 1}")
+        ev = _cell("long-ledger-hard-8k", hedged)["events"]
+        self.assertEqual(ev["aggregate_exact"], 0)
+        self.assertEqual(ev["answered_exactly"], 14)
+
+    def test_released_holds_make_the_count_a_trap(self):
+        w, ans = _truth()
+        placed = w.text().count("customs hold placed on consignment")
+        self.assertGreater(placed, int(ans["a1"]) + int(ans["a2"]))
+
+    def test_non_string_answers_do_not_crash_and_score_zero(self):
+        w, ans = _truth()
+        bad = dict(ans, r1=["x"], r2={"a": 1}, u1=None, h1=1.5, a1=True, c1=[1, 2], c2=7)
+        for scene in ("long-ledger-hard-8k", "long-ledger-hard-8k-cut"):
+            ev = _cell(scene, bad)["events"]
+            for k in ("r1", "r2", "u1", "h1", "a1", "c1", "c2"):
+                self.assertEqual(ev[f"exact_{k}"], 0, (scene, k))
+        self.assertEqual(_cell("long-ledger-hard-8k", dict(ans, a2=int(ans["a2"])))["events"]["exact_a2"], 1)
+        exact, sim = H.score_answers(["not", "a", "dict"], w)
+        self.assertEqual(sum(exact.values()), 0)
+        for scene in ("long-ledger-hard-8k",):
+            self.assertEqual(_cell(scene, ["not", "a", "dict"])["events"]["answered_exactly"], 0)
+
+    def test_retrieval_with_extra_words_around_the_right_code_scores_zero(self):
+        _, ans = _truth()
+        for k in ("r1", "u1", "h1"):
+            ev = _cell("long-ledger-hard-8k", dict(ans, **{k: f"{ans[k]} (assigned to the vessel)"}))["events"]
+            self.assertEqual(ev[f"exact_{k}"], 0, k)
+
+    def test_near_consignment_differs_in_exactly_one_digit_and_is_never_the_original(self):
+        w = H._HWorld(SEED, 8_000, False)
+        for c in ("CN-123456", "CN-000000", "CN-999999"):
+            n = w._cons_near(c)
+            self.assertNotEqual(n, c)
+            self.assertEqual(len(n), len(c))
+            self.assertEqual(sum(a != b for a, b in zip(n, c)), 1, c)
+            self.assertEqual(n[:3], "CN-")
 
     def test_latest_value_is_the_last_stamped_and_older_ones_exist(self):
         w, ans = _truth()
@@ -108,6 +154,17 @@ class TestHard(unittest.TestCase):
         self.assertEqual(ev["exact_kept"], ev["items_kept"])
         self.assertEqual(ev["exact_removed"], 0)
         self.assertEqual(ev["items_kept"] + ev["items_removed"], 17)
+
+    def test_exact_removed_counts_removed_items_that_are_answered_correctly(self):
+        w, ans = _truth(True)
+        ev = _cell("long-ledger-hard-8k-cut", ans)["events"]
+        self.assertGreater(ev["items_removed"], 0)
+        self.assertEqual(ev["exact_removed"], ev["items_removed"])
+        self.assertEqual(ev["exact_kept"], ev["items_kept"])
+        half = {k: (ans[k] if k == "r1" else "?") for k in H.KEYS}
+        self.assertFalse(w.kept["r1"])
+        ev2 = _cell("long-ledger-hard-8k-cut", half)["events"]
+        self.assertEqual((ev2["exact_removed"], ev2["exact_kept"]), (1, 0))
 
     def test_registered_not_standard_deterministic(self):
         for n in ("long-ledger-hard-8k", "long-ledger-hard-100k-cut"):
