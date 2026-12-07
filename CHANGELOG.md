@@ -7,7 +7,10 @@
   the token budget was lost and only its character count survived in
   `invalid_reason`. The cell now carries the messages up to and including
   the empty closing turn, reasoning text included. Valid and other invalid
-  cells are unchanged.
+  cells are unchanged. No flag: valid cells already keep their messages,
+  so this makes a starved cell consistent with them. Size note: a starved
+  cell's record now grows with the reasoning it spent; on a 100k-token
+  scene this was 190,000–220,000 characters per cell.
 
 ## 0.7.0 — 2026-12-07
 
